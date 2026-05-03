@@ -18,6 +18,15 @@
       "compilerOptions": {
         "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
       }
+    },
+    "order-worker": {
+      "type": "application",
+      "root": "apps/order-worker",
+      "entryFile": "main",
+      "sourceRoot": "apps/order-worker/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/order-worker/tsconfig.app.json"
+      }
     }
   }
 }
