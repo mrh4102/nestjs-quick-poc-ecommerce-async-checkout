@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import { OrderCreatedDto } from './dto/order-created.dto';
 
 @Injectable()
 export class NotificationWorkerService {
-  getHello(): string {
-    return 'Hello World!';
+  async handleOrderCreated(dto: OrderCreatedDto) {
+    console.log('NotificationWorkerService received data:', dto);
   }
 }
