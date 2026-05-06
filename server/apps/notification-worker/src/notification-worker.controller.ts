@@ -1,12 +1,16 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller } from '@nestjs/common';
+import { EventPattern, Payload } from '@nestjs/microservices';
+import { OrderCreatedDto } from './dto/order-created.dto';
 import { NotificationWorkerService } from './notification-worker.service';
 
 @Controller()
 export class NotificationWorkerController {
-  constructor(private readonly notificationWorkerService: NotificationWorkerService) {}
+  constructor(
+    private readonly notificationWorkerService: NotificationWorkerService,
+  ) {}
 
-  @Get()
-  getHello(): string {
-    return this.notificationWorkerService.getHello();
+  @EventPattern('order_created')
+  handleOrderCreated(@Payload() dto: OrderCreatedDto) {
+    this.notificationWorkerService.handleOrderCreated(dto);
   }
 }
