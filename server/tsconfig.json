@@ -27,6 +27,12 @@
       ],
       "@app/database/*": [
         "libs/database/src/*"
+      ],
+      "@app/message-queue": [
+        "libs/message-queue/src"
+      ],
+      "@app/message-queue/*": [
+        "libs/message-queue/src/*"
       ]
     }
   }
