@@ -22,6 +22,12 @@
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
     "paths": {
+      "@app/cache-manager": [
+        "libs/cache-manager/src"
+      ],
+      "@app/cache-manager/*": [
+        "libs/cache-manager/src/*"
+      ],
       "@app/database": [
         "libs/database/src"
       ],

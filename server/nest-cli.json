@@ -19,6 +19,15 @@
         "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
       }
     },
+    "cache-manager": {
+      "type": "library",
+      "root": "libs/cache-manager",
+      "entryFile": "index",
+      "sourceRoot": "libs/cache-manager/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/cache-manager/tsconfig.lib.json"
+      }
+    },
     "database": {
       "type": "library",
       "root": "libs/database",

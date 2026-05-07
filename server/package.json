@@ -81,6 +81,7 @@
       "<rootDir>/libs/"
     ],
     "moduleNameMapper": {
+      "^@app/cache-manager(|/.*)$": "<rootDir>/libs/cache-manager/src/$1",
       "^@app/database(|/.*)$": "<rootDir>/libs/database/src/$1",
       "^@app/message-queue(|/.*)$": "<rootDir>/libs/message-queue/src/$1"
     }
