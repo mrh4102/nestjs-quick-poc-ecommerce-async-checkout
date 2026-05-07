@@ -1,12 +1,13 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { createClient } from 'redis';
+import { REDIS_CLIENT } from './constants';
 
 @Module({
   imports: [ConfigModule],
   providers: [
     {
-      provide: 'REDIS_CLIENT',
+      provide: REDIS_CLIENT,
       useFactory: async (configService: ConfigService) => {
         const client = createClient({
           url: configService.get('RD_URL'),
@@ -17,6 +18,6 @@ import { createClient } from 'redis';
       inject: [ConfigService],
     },
   ],
-  exports: ['REDIS_CLIENT'],
+  exports: [REDIS_CLIENT],
 })
 export class CacheManagerModule {}
