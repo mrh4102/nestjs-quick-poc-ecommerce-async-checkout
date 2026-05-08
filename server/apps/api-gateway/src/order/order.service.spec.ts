@@ -1,11 +1,21 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { OrderEntity } from './entities/order.entity';
 import { OrderService } from './order.service';
 
 describe('OrderService', () => {
   let orderService: OrderService;
+
+  const mockEntityManager = {
+    create: jest.fn(),
+    save: jest.fn(),
+  };
+
+  const mockDataSource = {
+    transaction: jest.fn((cb) => cb(mockEntityManager)),
+  };
 
   const mockOrderRepository = {
     save: jest.fn(),
@@ -27,6 +37,10 @@ describe('OrderService', () => {
       providers: [
         OrderService,
         {
+          provide: DataSource,
+          useValue: mockDataSource,
+        },
+        {
           provide: getRepositoryToken(OrderEntity),
           useValue: mockOrderRepository,
         },
@@ -42,14 +56,18 @@ describe('OrderService', () => {
 
   describe('create', () => {
     it('should create and return a new order', async () => {
-      const { productId, quantity } = mockOrder;
+      const { userId, productId, quantity, status } = mockOrder;
       const dto: CreateOrderDto = { productId, quantity };
-      mockOrderRepository.save.mockResolvedValue(mockOrder);
+      const orderData = { userId, productId, quantity, status };
+      mockEntityManager.create.mockReturnValue(orderData);
+      mockEntityManager.save.mockResolvedValue(mockOrder);
 
-      const result = await orderService.create(mockOrder.userId, dto);
+      const result = await orderService.create(userId, dto);
 
       expect(result).toEqual(mockOrder);
-      expect(mockOrderRepository.save).toHaveBeenCalled();
+      expect(mockDataSource.transaction).toHaveBeenCalled();
+      expect(mockEntityManager.create).toHaveBeenCalled();
+      expect(mockEntityManager.save).toHaveBeenCalled();
     });
   });
 
