@@ -1,25 +1,22 @@
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
 import { REDIS_CLIENT } from '@app/cache-manager';
 import { type RedisClientType } from 'redis';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
+import { MESSAGE_QUEUE_SERVICE } from '@app/message-queue';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { OrderEntity } from './entities/order.entity';
-import { ProductEntity } from '../product/entities/product.entity';
 
 @Injectable()
 export class OrderService {
   constructor(
     @Inject(REDIS_CLIENT)
     private readonly redisClient: RedisClientType,
-    private readonly dataSource: DataSource,
     @InjectRepository(OrderEntity)
     private readonly orderRepository: Repository<OrderEntity>,
+    @Inject(MESSAGE_QUEUE_SERVICE)
+    private readonly messageQueueClient: ClientProxy,
   ) {}
 
   async create(userId: number, dto: CreateOrderDto) {
@@ -31,45 +28,8 @@ export class OrderService {
       throw new BadRequestException('Product quantity insufficient');
     }
 
-    try {
-      return await this.dataSource.transaction(async (manager) => {
-        const product = await manager.findOneBy(ProductEntity, {
-          id: dto.productId,
-        });
-
-        if (!product) {
-          throw new NotFoundException('Product not found');
-        }
-        if (product.quantity < dto.quantity) {
-          throw new BadRequestException('Product quantity insufficient');
-        }
-
-        const updateResult = await manager
-          .createQueryBuilder()
-          .update(ProductEntity)
-          .set({ quantity: () => 'quantity - :qty' })
-          .where('id = :id AND quantity >= :qty', {
-            id: dto.productId,
-            qty: dto.quantity,
-          })
-          .execute();
-
-        if (updateResult.affected === 0) {
-          throw new BadRequestException('Product quantity insufficient');
-        }
-
-        const order = manager.create(OrderEntity, {
-          userId,
-          productId: dto.productId,
-          quantity: dto.quantity,
-          status: 'complete',
-        });
-        return await manager.save(OrderEntity, order);
-      });
-    } catch (e) {
-      await this.redisClient.incrBy(cacheKey, dto.quantity);
-      throw e;
-    }
+    this.messageQueueClient.emit('order_created', { userId, ...dto });
+    return { message: 'Processing order' };
   }
 
   async findAll(userId: number) {
