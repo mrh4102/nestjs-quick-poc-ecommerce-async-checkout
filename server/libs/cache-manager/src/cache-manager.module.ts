@@ -1,6 +1,6 @@
-import { Module } from '@nestjs/common';
+import { Inject, Module, OnModuleDestroy } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { createClient } from 'redis';
+import { createClient, type RedisClientType } from 'redis';
 import { REDIS_CLIENT } from './constants';
 
 @Module({
@@ -20,4 +20,14 @@ import { REDIS_CLIENT } from './constants';
   ],
   exports: [REDIS_CLIENT],
 })
-export class CacheManagerModule {}
+export class CacheManagerModule implements OnModuleDestroy {
+  constructor(
+    @Inject(REDIS_CLIENT) private readonly redisClient: RedisClientType,
+  ) {}
+
+  async onModuleDestroy() {
+    if (this.redisClient.isOpen) {
+      await this.redisClient.quit();
+    }
+  }
+}

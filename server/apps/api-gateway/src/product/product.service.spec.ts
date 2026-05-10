@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { REDIS_CLIENT } from '@app/cache-manager';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { CreateProductDto } from './dto/create-product.dto';
 import { ProductEntity } from './entities/product.entity';
@@ -6,6 +7,10 @@ import { ProductService } from './product.service';
 
 describe('ProductService', () => {
   let productService: ProductService;
+
+  const mockRedisClient = {
+    set: jest.fn(),
+  };
 
   const mockProductRepository = {
     save: jest.fn(),
@@ -24,6 +29,10 @@ describe('ProductService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ProductService,
+        {
+          provide: REDIS_CLIENT,
+          useValue: mockRedisClient,
+        },
         {
           provide: getRepositoryToken(ProductEntity),
           useValue: mockProductRepository,
@@ -48,6 +57,7 @@ describe('ProductService', () => {
 
       expect(result).toEqual(mockProduct);
       expect(mockProductRepository.save).toHaveBeenCalled();
+      expect(mockRedisClient.set).toHaveBeenCalled();
     });
   });
 

@@ -1,9 +1,64 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { REDIS_CLIENT } from '@app/cache-manager';
+import { type RedisClientType } from 'redis';
+import { DataSource } from 'typeorm';
 import { OrderCreatedDto } from './dto/order-created.dto';
+import { OrderEntity } from './entities/order.entity';
+import { ProductEntity } from './entities/product.entity';
 
 @Injectable()
 export class OrderWorkerService {
+  constructor(
+    @Inject(REDIS_CLIENT)
+    private readonly redisClient: RedisClientType,
+    private readonly dataSource: DataSource,
+  ) {}
+
   async handleOrderCreated(dto: OrderCreatedDto) {
-    console.log('OrderWorkerService received data:', dto);
+    const cacheKey = `product_quantity:${dto.productId}`;
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        const product = await manager.findOneBy(ProductEntity, {
+          id: dto.productId,
+        });
+
+        if (!product) {
+          throw new NotFoundException('Product not found');
+        }
+        if (product.quantity < dto.quantity) {
+          throw new BadRequestException('Product quantity insufficient');
+        }
+
+        const updateResult = await manager
+          .createQueryBuilder()
+          .update(ProductEntity)
+          .set({ quantity: () => 'quantity - :qty' })
+          .where('id = :id AND quantity >= :qty', {
+            id: dto.productId,
+            qty: dto.quantity,
+          })
+          .execute();
+
+        if (updateResult.affected === 0) {
+          throw new BadRequestException('Product quantity insufficient');
+        }
+
+        const order = manager.create(OrderEntity, {
+          userId: dto.userId,
+          productId: dto.productId,
+          quantity: dto.quantity,
+          status: 'complete',
+        });
+        return await manager.save(OrderEntity, order);
+      });
+    } catch (e) {
+      await this.redisClient.incrBy(cacheKey, dto.quantity);
+      throw e;
+    }
   }
 }
